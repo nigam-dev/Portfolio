@@ -28,9 +28,39 @@ function App() {
   const state = useBookData();
   const bookRef = useRef<any>(null);
   const [activePage, setActivePage] = useState(0);
+  const pendingFlipResolve = useRef<(() => void) | null>(null);
+  const flipToken = useRef(0);
 
-  const flipTo = (index: number) => {
-    bookRef.current?.pageFlip()?.flip(index);
+  const handleFlip = (index: number) => {
+    setActivePage(index);
+    pendingFlipResolve.current?.();
+    pendingFlipResolve.current = null;
+  };
+
+  // Walks the book one spread at a time toward `index`, like a reader
+  // actually turning pages, instead of jumping straight there. A click while
+  // a walk is already in progress retargets it (the stale walk's loop sees
+  // its token is no longer current and stops after its in-flight flip).
+  const flipTo = async (index: number) => {
+    const pageFlip = bookRef.current?.pageFlip();
+    if (!pageFlip) return;
+    const myToken = ++flipToken.current;
+
+    for (let guard = 0; guard < 200 && flipToken.current === myToken; guard++) {
+      const current = pageFlip.getCurrentPageIndex();
+      if (current === index || current === index - 1) break;
+
+      const flipped = new Promise<void>((resolve) => {
+        pendingFlipResolve.current = resolve;
+      });
+      if (index > current) {
+        pageFlip.flipNext();
+      } else {
+        pageFlip.flipPrev();
+      }
+      // Safety net: if a `flip` event is ever missed (shouldn't happen), don't hang forever.
+      await Promise.race([flipped, new Promise((resolve) => setTimeout(resolve, 1200))]);
+    }
   };
 
   const pages = useMemo(() => {
@@ -174,7 +204,7 @@ function App() {
 
   if (state.status === 'error') {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 leather-texture text-center px-6">
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-3 room-backdrop text-center px-6">
         <p style={{ color: 'var(--color-parchment)', fontFamily: 'var(--font-display)' }}>
           The book could not be opened.
         </p>
@@ -186,9 +216,9 @@ function App() {
   }
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center leather-texture p-4">
+    <div className="flex h-screen w-screen items-center justify-center room-backdrop p-4">
       <ActivePageProvider value={activePage}>
-        <Book ref={bookRef} onFlip={setActivePage}>
+        <Book ref={bookRef} onFlip={handleFlip}>
           {pages?.pages}
         </Book>
       </ActivePageProvider>

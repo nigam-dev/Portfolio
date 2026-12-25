@@ -28,7 +28,7 @@ body,
 #root {
   margin: 0;
   min-height: 100svh;
-  background: var(--color-leather-dark);
+  background: #141210;
 }
 
 body {
@@ -51,6 +51,17 @@ body {
     radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
     radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, 0.25) 0%, transparent 55%),
     repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.04) 0px, rgba(0, 0, 0, 0.04) 2px, transparent 2px, transparent 6px);
+}
+
+/* The room the book sits in — deliberately darker and cooler than the book's
+   own leather cover, with a soft warm glow behind it, so the book reads as a
+   distinct object rather than blending into its backdrop. */
+.room-backdrop {
+  background-color: #141210;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 50% 42%, rgba(184, 145, 47, 0.1) 0%, transparent 65%),
+    radial-gradient(ellipse 90% 70% at 50% 100%, rgba(0, 0, 0, 0.5) 0%, transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.25) 0px, rgba(0, 0, 0, 0.25) 1px, transparent 1px, transparent 64px);
 }
 
 .drop-cap::first-letter {
