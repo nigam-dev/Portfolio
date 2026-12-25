@@ -64,7 +64,7 @@ body {
   display: inline-block;
   transform: rotateX(4deg) rotateY(-8deg);
   transform-style: preserve-3d;
-  transition: transform 0.4s ease;
+  transition: transform 0.4s ease, opacity 0.2s ease;
   /* A thin two-tone ring on all 4 sides reads as the stacked edge of hundreds
      of pages peeking out from under the cover, plus soft grounding shadows. */
   box-shadow:
@@ -73,6 +73,14 @@ body {
     0 0 0 10px var(--color-leather-dark),
     0 35px 50px -15px rgba(0, 0, 0, 0.75),
     0 12px 20px -8px rgba(0, 0, 0, 0.55);
+}
+
+/* The ribbon jump has no real page-turn animation (see Book.tsx) — fading the
+   book out and back in around the instant page swap softens what would
+   otherwise be a jarring hard cut straight to the Contents page. */
+.book-tilt--jumping {
+  opacity: 0;
+  transform: rotateX(4deg) rotateY(-8deg) scale(0.97);
 }
 
 .book-tilt:hover {
@@ -125,7 +133,7 @@ body {
   padding: 10px 6px 16px;
   border: none;
   cursor: pointer;
-  z-index: 20;
+  z-index: 1000;
   font-family: var(--font-display);
   font-size: 0.6rem;
   letter-spacing: 0.02em;

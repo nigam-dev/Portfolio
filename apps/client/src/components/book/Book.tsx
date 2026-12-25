@@ -6,6 +6,7 @@ interface BookProps {
   children: ReactNode;
   onFlip?: (pageIndex: number) => void;
   onJumpToContents?: () => void;
+  isJumping?: boolean;
 }
 
 // react-pageflip's "stretch" mode still needs hard min/max caps, which were
@@ -33,7 +34,7 @@ function useResponsiveBookCaps() {
   return caps;
 }
 
-export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToContents }, ref) => {
+export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToContents, isJumping }, ref) => {
   const { maxWidth, maxHeight } = useResponsiveBookCaps();
 
   return (
@@ -43,17 +44,7 @@ export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToCont
           parent collapses to minWidth), then derives its own height from that width via
           a fixed-aspect-ratio padding-bottom trick — so we must NOT also set a height
           here, or it just adds empty space below the correctly-sized book. */}
-      <div className="book-tilt" style={{ width: maxWidth }}>
-        {onJumpToContents && (
-          <button
-            type="button"
-            className="book-ribbon"
-            onClick={onJumpToContents}
-            aria-label="Jump to the table of contents"
-          >
-            Contents
-          </button>
-        )}
+      <div className={`book-tilt${isJumping ? ' book-tilt--jumping' : ''}`} style={{ width: maxWidth }}>
         <HTMLFlipBook
           ref={ref}
           className="book-shadow"
@@ -88,6 +79,20 @@ export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToCont
         >
           {children}
         </HTMLFlipBook>
+        {/* Rendered after HTMLFlipBook (and as an <a>/<button>, which
+            react-pageflip's own capture-phase pointer handling forwards
+            rather than swallows) so it stays clickable above the library's
+            own per-page z-index stacking, which otherwise covers it. */}
+        {onJumpToContents && (
+          <button
+            type="button"
+            className="book-ribbon"
+            onClick={onJumpToContents}
+            aria-label="Jump to the table of contents"
+          >
+            Contents
+          </button>
+        )}
       </div>
     </div>
   );

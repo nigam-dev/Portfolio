@@ -28,6 +28,7 @@ function App() {
   const state = useBookData();
   const bookRef = useRef<any>(null);
   const [activePage, setActivePage] = useState(0);
+  const [isJumping, setIsJumping] = useState(false);
   const pendingFlipResolve = useRef<(() => void) | null>(null);
   const flipToken = useRef(0);
 
@@ -74,6 +75,25 @@ function App() {
       // normally paces the walk, so this should essentially never fire.
       await Promise.race([flipped, new Promise((resolve) => setTimeout(resolve, 4000))]);
     }
+  };
+
+  // react-pageflip's flipPrev() — the animated single-page-back flip flipTo()
+  // relies on — silently no-ops when called programmatically (a library
+  // quirk, not specific to any one page). turnToPage() jumps reliably in
+  // either direction but has no animation at all, so this fades the book out
+  // and back in around the jump: not a real page-turn, but it softens what
+  // would otherwise be a hard, disorienting cut straight to the Contents page.
+  const jumpToContents = () => {
+    if (!pages) return;
+    const pageFlip = bookRef.current?.pageFlip();
+    if (!pageFlip) return;
+    flipToken.current++; // cancel any in-progress animated walk
+    setIsJumping(true);
+    setTimeout(() => {
+      pageFlip.turnToPage(pages.tocIndex);
+      setActivePage(pages.tocIndex);
+      setTimeout(() => setIsJumping(false), 20);
+    }, 200);
   };
 
   const pages = useMemo(() => {
@@ -230,7 +250,8 @@ function App() {
         <Book
           ref={bookRef}
           onFlip={handleFlip}
-          onJumpToContents={pages ? () => flipTo(pages.tocIndex) : undefined}
+          onJumpToContents={pages ? jumpToContents : undefined}
+          isJumping={isJumping}
         >
           {pages?.pages}
         </Book>
