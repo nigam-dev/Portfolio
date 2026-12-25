@@ -23,7 +23,6 @@ export function AskTheBookPage({ bookData, pageIndex }: { bookData: BookData; pa
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [mascotState, setMascotState] = useState<BookwormState>('idle');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const hasStartedLoading = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -61,32 +60,35 @@ export function AskTheBookPage({ bookData, pageIndex }: { bookData: BookData; pa
     if (!q || !index || busy) return;
 
     setBusy(true);
-    setError(null);
     setMascotState('thinking');
     setQuestion('');
+    setExchanges((prev) => [...prev, { question: q, answer: '' }]);
+
+    const setLastAnswer = (answer: string) => {
+      setExchanges((prev) => {
+        const next = [...prev];
+        next[next.length - 1] = { question: q, answer };
+        return next;
+      });
+    };
 
     try {
       const topChunks = await findTopChunks(q, index, 3);
       const context = topChunks.map((c) => c.text);
 
       let answer = '';
-      setExchanges((prev) => [...prev, { question: q, answer: '' }]);
       setMascotState('answering');
 
       for await (const piece of streamAsk(q, context)) {
         answer += piece;
-        setExchanges((prev) => {
-          const next = [...prev];
-          next[next.length - 1] = { question: q, answer };
-          return next;
-        });
+        setLastAnswer(answer);
       }
     } catch (err) {
-      if (err instanceof AskRateLimitError) {
-        setError(err.message);
-      } else {
-        setError('Something went wrong asking the book. Please try again.');
-      }
+      const message =
+        err instanceof AskRateLimitError
+          ? err.message
+          : 'Something went wrong asking the book. Please try again.';
+      setLastAnswer(message);
     } finally {
       setBusy(false);
       setMascotState('idle');
@@ -123,7 +125,6 @@ export function AskTheBookPage({ bookData, pageIndex }: { bookData: BookData; pa
             <p>{ex.answer || '…'}</p>
           </div>
         ))}
-        {error && <p style={{ color: '#8a2f1f' }}>{error}</p>}
       </div>
 
       <div className="mt-3 flex items-center gap-3">

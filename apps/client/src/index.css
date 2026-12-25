@@ -60,23 +60,58 @@ body {
 }
 
 .book-tilt {
+  position: relative;
   display: inline-block;
   transform: rotateX(4deg) rotateY(-8deg);
   transform-style: preserve-3d;
   transition: transform 0.4s ease;
-  /* A staircase of offset rectangles along the bottom-right edge reads as the
-     stacked page-block of a closed book, finished with soft grounding shadows. */
+  /* A thin two-tone ring on all 4 sides reads as the stacked edge of hundreds
+     of pages peeking out from under the cover, plus soft grounding shadows. */
   box-shadow:
-    3px 4px 0 0 var(--color-parchment-dark),
-    6px 8px 0 0 var(--color-parchment),
-    9px 12px 0 0 var(--color-parchment-dark),
-    12px 16px 0 0 var(--color-parchment),
+    0 0 0 5px var(--color-parchment),
+    0 0 0 9px var(--color-parchment-dark),
+    0 0 0 10px var(--color-leather-dark),
     0 35px 50px -15px rgba(0, 0, 0, 0.75),
     0 12px 20px -8px rgba(0, 0, 0, 0.55);
 }
 
 .book-tilt:hover {
   transform: rotateX(2deg) rotateY(-3deg);
+}
+
+/* The spine: a permanent binding strip on the book's left edge, visible no
+   matter which page is open, so it reads as one bound object — pages turn
+   from the right (the fore-edge), so the spine anchors the left and is drawn
+   over the page-edge ring there. */
+.book-tilt::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: -4px;
+  bottom: -4px;
+  width: 34px;
+  border-radius: 10px 0 0 10px;
+  background-color: var(--color-leather-dark);
+  background-image:
+    linear-gradient(90deg, var(--color-leather-dark) 0%, var(--color-leather-light) 45%, var(--color-leather-dark) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0px, rgba(0, 0, 0, 0.35) 2px, transparent 2px, transparent 18px);
+  box-shadow:
+    -4px 3px 10px rgba(0, 0, 0, 0.55),
+    inset 2px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+/* A soft highlight down the fore-edge (right), suggesting light catching the
+   rounded stack of page edges as they curve away from the spine. */
+.book-tilt::after {
+  content: '';
+  position: absolute;
+  right: -10px;
+  top: 6%;
+  bottom: 6%;
+  width: 10px;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35));
+  mix-blend-mode: overlay;
 }
 
 /* The room the book sits in — deliberately darker and cooler than the book's
