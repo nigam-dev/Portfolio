@@ -16,9 +16,7 @@ interface Exchange {
 
 export function AskTheBookPage({ bookData, pageIndex }: { bookData: BookData; pageIndex: number }) {
   const activePage = useActivePage();
-  // react-pageflip only reports the left page of a two-page spread, so the
-  // right-hand page of a spread must also treat itself as active.
-  const isActive = activePage === pageIndex || activePage === pageIndex - 1;
+  const isActive = activePage === pageIndex;
   const [index, setIndex] = useState<ChunkIndex | null>(null);
   const [indexStatus, setIndexStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [question, setQuestion] = useState('');

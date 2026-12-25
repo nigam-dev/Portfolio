@@ -48,7 +48,7 @@ function App() {
 
     for (let guard = 0; guard < 200 && flipToken.current === myToken; guard++) {
       const current = pageFlip.getCurrentPageIndex();
-      if (current === index || current === index - 1) break;
+      if (current === index) break;
 
       const flipped = new Promise<void>((resolve) => {
         pendingFlipResolve.current = resolve;
@@ -186,16 +186,8 @@ function App() {
 
   useEffect(() => {
     if (!pages) return;
-    // react-pageflip shows two pages at once (a spread) but only reports the
-    // left page's index, so both visible pages need to be tracked here.
-    const seen = new Set<ChapterKey>();
-    [activePage, activePage + 1].forEach((i) => {
-      const chapter = pages.chapterByIndex[i];
-      if (chapter && !seen.has(chapter)) {
-        seen.add(chapter);
-        trackChapterView(chapter);
-      }
-    });
+    const chapter = pages.chapterByIndex[activePage];
+    if (chapter) trackChapterView(chapter);
   }, [activePage, pages]);
 
   if (state.status === 'loading') {
@@ -218,13 +210,9 @@ function App() {
   return (
     <div className="flex h-screen w-screen items-center justify-center room-backdrop p-4">
       <ActivePageProvider value={activePage}>
-        <div className="book-stage">
-          <div className="book-tilt">
-            <Book ref={bookRef} onFlip={handleFlip}>
-              {pages?.pages}
-            </Book>
-          </div>
-        </div>
+        <Book ref={bookRef} onFlip={handleFlip}>
+          {pages?.pages}
+        </Book>
       </ActivePageProvider>
     </div>
   );
