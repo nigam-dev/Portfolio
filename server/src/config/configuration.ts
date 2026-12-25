@@ -7,5 +7,13 @@ export default () => ({
     expiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   },
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:5174').split(','),
-  aiServiceUrl: process.env.AI_SERVICE_URL ?? 'http://localhost:8000',
+  deepseek: {
+    apiKey: process.env.DEEPSEEK_API_KEY ?? '',
+    baseUrl: process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com',
+    model: process.env.DEEPSEEK_MODEL ?? 'deepseek-chat',
+  },
+  ask: {
+    dailyLimitPerIp: parseInt(process.env.ASK_DAILY_LIMIT ?? '15', 10),
+    cacheTtlSeconds: parseInt(process.env.ASK_CACHE_TTL_SECONDS ?? '2592000', 10), // 30 days
+  },
 });

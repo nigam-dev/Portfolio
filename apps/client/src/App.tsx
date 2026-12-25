@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Book } from './components/book/Book';
 import { Page } from './components/book/Page';
 import { CoverPage } from './components/chapters/CoverPage';
@@ -9,13 +9,16 @@ import { SkillsPage } from './components/chapters/SkillsPage';
 import { ExperiencePage } from './components/chapters/ExperiencePage';
 import { ProjectPage } from './components/chapters/ProjectPage';
 import { EducationPage } from './components/chapters/EducationPage';
+import { AskTheBookPage } from './components/chapters/AskTheBookPage';
 import { BackCoverPage } from './components/chapters/BackCoverPage';
 import { LoadingScreen } from './components/LoadingScreen';
 import { useBookData } from './hooks/useBookData';
+import { ActivePageProvider } from './context/ActivePageContext';
 
 function App() {
   const state = useBookData();
   const bookRef = useRef<any>(null);
+  const [activePage, setActivePage] = useState(0);
 
   const flipTo = (index: number) => {
     bookRef.current?.pageFlip()?.flip(index);
@@ -97,6 +100,15 @@ function App() {
       </Page>
     ));
 
+    // Ask the Book
+    tocTargets.push({ label: 'Ask the Book', index: nodes.length });
+    const askPageIndex = nodes.length;
+    addNode('ask', (
+      <Page key="ask" pageNumber={nextPageNumber()}>
+        <AskTheBookPage bookData={state.data} pageIndex={askPageIndex} />
+      </Page>
+    ));
+
     // Back cover
     addNode('back-cover', (
       <Page key="back-cover" variant="cover">
@@ -143,7 +155,11 @@ function App() {
 
   return (
     <div className="flex h-screen w-screen items-center justify-center leather-texture p-4">
-      <Book ref={bookRef}>{pages}</Book>
+      <ActivePageProvider value={activePage}>
+        <Book ref={bookRef} onFlip={setActivePage}>
+          {pages}
+        </Book>
+      </ActivePageProvider>
     </div>
   );
 }

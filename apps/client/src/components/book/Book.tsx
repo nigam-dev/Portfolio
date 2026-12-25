@@ -33,7 +33,7 @@ export const Book = forwardRef<any, BookProps>(({ children, onFlip }, ref) => {
       useMouseEvents={true}
       swipeDistance={30}
       showPageCorners={true}
-      disableFlipByClick={false}
+      disableFlipByClick={true}
       onFlip={(e: any) => onFlip?.(e.data)}
     >
       {children}

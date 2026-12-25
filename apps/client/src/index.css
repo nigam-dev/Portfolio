@@ -72,3 +72,77 @@ body {
 ::selection {
   background: rgba(184, 145, 47, 0.35);
 }
+
+/* Bookworm mascot */
+.bookworm {
+  display: inline-block;
+  width: 64px;
+  height: 40px;
+}
+
+.bookworm--idle .segment {
+  animation: bookworm-breathe 2.4s ease-in-out infinite;
+}
+
+.bookworm--thinking .bookworm-body {
+  animation: bookworm-crawl 1.1s ease-in-out infinite;
+}
+.bookworm--thinking .segment-1 {
+  animation: bookworm-squash 1.1s ease-in-out infinite;
+}
+.bookworm--thinking .segment-2 {
+  animation: bookworm-squash 1.1s ease-in-out infinite 0.12s;
+}
+.bookworm--thinking .segment-3 {
+  animation: bookworm-squash 1.1s ease-in-out infinite 0.24s;
+}
+.bookworm--thinking .segment-head {
+  animation: bookworm-squash 1.1s ease-in-out infinite 0.36s;
+}
+
+.bookworm--answering .segment-head {
+  animation: bookworm-nod 0.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes bookworm-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes bookworm-crawl {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes bookworm-squash {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.6);
+  }
+}
+
+@keyframes bookworm-nod {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-8deg);
+  }
+}
