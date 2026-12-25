@@ -70,7 +70,7 @@ function App() {
   // read — the same as riffling a real book, where you're not meant to read
   // each page, just see it move. A final turnToPage() guarantees an exact
   // landing regardless of any timing lag during the riffle.
-  const RIFFLE_INTERVAL_MS = 100;
+  const RIFFLE_INTERVAL_MS = 250;
 
   // Reads the current token rather than minting its own — this is only ever
   // called from flipTo, right after flipTo itself already incremented it.
