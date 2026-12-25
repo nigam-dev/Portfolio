@@ -120,7 +120,7 @@ body {
 .book-ribbon {
   position: absolute;
   top: -2px;
-  right: 15%;
+  left: 15%;
   width: 68px;
   padding: 10px 6px 16px;
   border: none;
