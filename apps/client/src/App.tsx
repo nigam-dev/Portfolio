@@ -157,6 +157,40 @@ function App() {
     };
   }, []);
 
+  // disableFlipByClick={false} on HTMLFlipBook (Book.tsx) — needed so a plain
+  // corner click flips reliably — also re-enables react-pageflip's own
+  // click/gesture detection, which decides flip direction purely by WHERE on
+  // the page a click lands (left half of the page = "go backward"), with no
+  // regard for what element was actually clicked. Our Table of Contents
+  // links are left-aligned text sitting on that left half, so clicking one
+  // was also triggering the library's own single backward flip in addition
+  // to our own onClick handler — visible as a flip back one page before the
+  // intended forward jump even began.
+  //
+  // Fix: stop these events from ever reaching the library's listener when
+  // they land on one of our own interactive elements, from a window-level
+  // capture listener that runs before react-pageflip's own. Deliberately NOT
+  // stopping 'click' itself — our own onClick handlers depend on that event
+  // reaching React normally, and the browser dispatches it independently of
+  // whatever happened to the earlier pointerdown/mousedown/mouseup.
+  useEffect(() => {
+    const isOnInteractiveElement = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      return !!el?.closest('button, a, input, textarea, select');
+    };
+    const stopIfInteractive = (e: Event) => {
+      if (isOnInteractiveElement(e)) e.stopPropagation();
+    };
+    window.addEventListener('pointerdown', stopIfInteractive, true);
+    window.addEventListener('mousedown', stopIfInteractive, true);
+    window.addEventListener('mouseup', stopIfInteractive, true);
+    return () => {
+      window.removeEventListener('pointerdown', stopIfInteractive, true);
+      window.removeEventListener('mousedown', stopIfInteractive, true);
+      window.removeEventListener('mouseup', stopIfInteractive, true);
+    };
+  }, []);
+
   const pages = useMemo(() => {
     if (state.status !== 'ready') return null;
     const { profile, skills, experience, projects, education } = state.data;
