@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared package
+        run: npm run build --workspace=shared
+
+      - name: Lint server
+        run: npm run lint --workspace=server
+
+      - name: Lint client
+        run: npm run lint --workspace=client
+
+      - name: Lint admin
+        run: npm run lint --workspace=admin
+
+      - name: Test server
+        run: npm run test --workspace=server
+
+      - name: Test client
+        run: npm run test --workspace=client
+
+      - name: Build server
+        run: npm run build --workspace=server
+
+      - name: Build client
+        run: npm run build --workspace=client
+        env:
+          VITE_API_URL: http://localhost:4000/api
+
+      - name: Build admin
+        run: npm run build --workspace=admin
+        env:
+          VITE_API_URL: http://localhost:4000/api
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build server image
+        run: docker build -f server/Dockerfile -t portfolio-server:ci .
+
+      - name: Build client image
+        run: docker build -f apps/client/Dockerfile -t portfolio-client:ci .
+
+      - name: Build admin image
+        run: docker build -f apps/admin/Dockerfile -t portfolio-admin:ci .

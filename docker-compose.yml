@@ -1,0 +1,60 @@
+# Full production-style stack: `docker compose up --build`.
+# For local development (server/client/admin run via `npm run dev`, only
+# Mongo + Redis containerized), use docker-compose.dev.yml instead.
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - mongo
+      - redis
+    env_file:
+      - ./server/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/portfolio-book
+      REDIS_URL: redis://redis:6379
+    ports:
+      - '4000:4000'
+
+  client:
+    build:
+      context: .
+      dockerfile: apps/client/Dockerfile
+      args:
+        VITE_API_URL: ${CLIENT_API_URL:-http://localhost:4000/api}
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - '8080:80'
+
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+      args:
+        VITE_API_URL: ${ADMIN_API_URL:-http://localhost:4000/api}
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - '8081:80'
+
+volumes:
+  mongo_data:
+  redis_data:
