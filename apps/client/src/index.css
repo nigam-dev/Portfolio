@@ -53,6 +53,32 @@ body {
     repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.04) 0px, rgba(0, 0, 0, 0.04) 2px, transparent 2px, transparent 6px);
 }
 
+/* A slight tilt + perspective makes the book read as a 3D object sitting in
+   the room, rather than a flat rectangle. */
+.book-stage {
+  perspective: 2400px;
+}
+
+.book-tilt {
+  display: inline-block;
+  transform: rotateX(4deg) rotateY(-8deg);
+  transform-style: preserve-3d;
+  transition: transform 0.4s ease;
+  /* A staircase of offset rectangles along the bottom-right edge reads as the
+     stacked page-block of a closed book, finished with soft grounding shadows. */
+  box-shadow:
+    3px 4px 0 0 var(--color-parchment-dark),
+    6px 8px 0 0 var(--color-parchment),
+    9px 12px 0 0 var(--color-parchment-dark),
+    12px 16px 0 0 var(--color-parchment),
+    0 35px 50px -15px rgba(0, 0, 0, 0.75),
+    0 12px 20px -8px rgba(0, 0, 0, 0.55);
+}
+
+.book-tilt:hover {
+  transform: rotateX(2deg) rotateY(-3deg);
+}
+
 /* The room the book sits in — deliberately darker and cooler than the book's
    own leather cover, with a soft warm glow behind it, so the book reads as a
    distinct object rather than blending into its backdrop. */

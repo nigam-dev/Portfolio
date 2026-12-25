@@ -218,9 +218,13 @@ function App() {
   return (
     <div className="flex h-screen w-screen items-center justify-center room-backdrop p-4">
       <ActivePageProvider value={activePage}>
-        <Book ref={bookRef} onFlip={handleFlip}>
-          {pages?.pages}
-        </Book>
+        <div className="book-stage">
+          <div className="book-tilt">
+            <Book ref={bookRef} onFlip={handleFlip}>
+              {pages?.pages}
+            </Book>
+          </div>
+        </div>
       </ActivePageProvider>
     </div>
   );
