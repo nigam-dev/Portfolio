@@ -29,3 +29,21 @@ export async function fetchEducation(): Promise<Education[]> {
   const { data } = await api.get<Education[]>('/education');
   return data;
 }
+
+export type ChapterKey =
+  | 'cover'
+  | 'title'
+  | 'toc'
+  | 'preface'
+  | 'skills'
+  | 'experience'
+  | 'projects'
+  | 'education'
+  | 'ask'
+  | 'architecture'
+  | 'back-cover';
+
+export function trackChapterView(chapter: ChapterKey): void {
+  // Fire-and-forget: a visitor's reading flow must never wait on this.
+  api.post('/analytics/view', { chapter }).catch(() => {});
+}

@@ -10,6 +10,7 @@ import { ExperiencePage } from './pages/Experience';
 import { ProjectsPage } from './pages/Projects';
 import { EducationPage } from './pages/Education';
 import { AuditLogsPage } from './pages/AuditLogs';
+import { AnalyticsPage } from './pages/Analytics';
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
             <Route path="projects" element={<ProjectsPage />} />
             <Route path="education" element={<EducationPage />} />
             <Route path="audit-logs" element={<AuditLogsPage />} />
+            <Route path="analytics" element={<AnalyticsPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

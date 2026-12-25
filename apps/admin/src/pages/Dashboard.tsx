@@ -8,6 +8,7 @@ const SECTIONS = [
   { to: '/projects', label: 'Projects', description: 'Project stories, add a new one anytime' },
   { to: '/education', label: 'Education', description: 'Degrees and certificates' },
   { to: '/audit-logs', label: 'Audit Logs', description: 'Who changed what, and when' },
+  { to: '/analytics', label: 'Analytics', description: 'Which chapters visitors read most' },
 ];
 
 export function DashboardPage() {

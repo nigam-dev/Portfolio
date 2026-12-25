@@ -12,6 +12,7 @@ import { ExperienceModule } from './experience/experience.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { EducationModule } from './education/education.module.js';
 import { AskModule } from './ask/ask.module.js';
+import { AnalyticsModule } from './analytics/analytics.module.js';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { AskModule } from './ask/ask.module.js';
     ProjectsModule,
     EducationModule,
     AskModule,
+    AnalyticsModule,
   ],
 })
 export class AppModule {}

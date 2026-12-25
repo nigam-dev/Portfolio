@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/projects', label: 'Projects' },
   { to: '/education', label: 'Education' },
   { to: '/audit-logs', label: 'Audit Logs' },
+  { to: '/analytics', label: 'Analytics' },
 ];
 
 export function Layout() {

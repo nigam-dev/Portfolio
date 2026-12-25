@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChapterKey } from './api/client';
+import { trackChapterView } from './api/client';
 import { Book } from './components/book/Book';
 import { Page } from './components/book/Page';
 import { CoverPage } from './components/chapters/CoverPage';
@@ -10,10 +12,17 @@ import { ExperiencePage } from './components/chapters/ExperiencePage';
 import { ProjectPage } from './components/chapters/ProjectPage';
 import { EducationPage } from './components/chapters/EducationPage';
 import { AskTheBookPage } from './components/chapters/AskTheBookPage';
+import { ArchitecturePage } from './components/chapters/ArchitecturePage';
 import { BackCoverPage } from './components/chapters/BackCoverPage';
 import { LoadingScreen } from './components/LoadingScreen';
 import { useBookData } from './hooks/useBookData';
 import { ActivePageProvider } from './context/ActivePageContext';
+
+function keyToChapter(key: string): ChapterKey {
+  if (key.startsWith('experience-')) return 'experience';
+  if (key.startsWith('project-')) return 'projects';
+  return key as ChapterKey;
+}
 
 function App() {
   const state = useBookData();
@@ -109,6 +118,15 @@ function App() {
       </Page>
     ));
 
+    // How This Book Works
+    tocTargets.push({ label: 'How This Book Works', index: nodes.length });
+    const architecturePageIndex = nodes.length;
+    addNode('architecture', (
+      <Page key="architecture" pageNumber={nextPageNumber()}>
+        <ArchitecturePage pageIndex={architecturePageIndex} />
+      </Page>
+    ));
+
     // Back cover
     addNode('back-cover', (
       <Page key="back-cover" variant="cover">
@@ -132,9 +150,23 @@ function App() {
       ),
     };
 
-    return nodes.map((n) => n.element);
+    return { pages: nodes.map((n) => n.element), chapterByIndex: nodes.map((n) => keyToChapter(n.key)) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
+
+  useEffect(() => {
+    if (!pages) return;
+    // react-pageflip shows two pages at once (a spread) but only reports the
+    // left page's index, so both visible pages need to be tracked here.
+    const seen = new Set<ChapterKey>();
+    [activePage, activePage + 1].forEach((i) => {
+      const chapter = pages.chapterByIndex[i];
+      if (chapter && !seen.has(chapter)) {
+        seen.add(chapter);
+        trackChapterView(chapter);
+      }
+    });
+  }, [activePage, pages]);
 
   if (state.status === 'loading') {
     return <LoadingScreen />;
@@ -157,7 +189,7 @@ function App() {
     <div className="flex h-screen w-screen items-center justify-center leather-texture p-4">
       <ActivePageProvider value={activePage}>
         <Book ref={bookRef} onFlip={setActivePage}>
-          {pages}
+          {pages?.pages}
         </Book>
       </ActivePageProvider>
     </div>

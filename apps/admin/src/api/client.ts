@@ -72,3 +72,12 @@ export const EducationApi = {
 export const AuditLogsApi = {
   list: () => api.get<AuditLogEntry[]>('/audit-logs').then((r) => r.data),
 };
+
+export interface AnalyticsSummary {
+  totals: Record<string, number>;
+  daily: { date: string; views: Record<string, number> }[];
+}
+
+export const AnalyticsApi = {
+  summary: () => api.get<AnalyticsSummary>('/analytics/summary').then((r) => r.data),
+};
