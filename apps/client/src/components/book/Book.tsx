@@ -24,7 +24,7 @@ function useResponsiveBookCaps() {
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
     const widthFromHeight = vh * 0.82 * (420 / 600);
-    const maxWidth = Math.round(Math.max(280, Math.min(820, vw * 0.42, widthFromHeight)));
+    const maxWidth = Math.round(Math.max(280, Math.min(960, vw * 0.5, widthFromHeight)));
     const maxHeight = Math.round(maxWidth * (600 / 420));
     return { maxWidth, maxHeight };
   };
