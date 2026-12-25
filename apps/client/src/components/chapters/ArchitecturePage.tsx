@@ -102,16 +102,29 @@ export function ArchitecturePage({ pageIndex }: { pageIndex: number }) {
   const activePage = useActivePage();
   const isActive = activePage === pageIndex;
   const [flow, setFlow] = useState<FlowModule | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
 
   useEffect(() => {
     if (!isActive || flow) return;
+    let cancelled = false;
+    setLoadFailed(false);
     // Dynamically imported: @xyflow/react only needs to load once a visitor
-    // actually opens this page, not as part of the initial book bundle.
-    import('@xyflow/react').then((mod) => {
-      import('@xyflow/react/dist/style.css');
-      setFlow(mod);
-    });
-  }, [isActive, flow]);
+    // actually opens this page, not as part of the initial book bundle. A
+    // dynamic import can fail (a transient chunk-load error on a flaky
+    // connection) — without a .catch() here, that left this page stuck on
+    // "Unfurling the diagram…" forever with no way to recover.
+    Promise.all([import('@xyflow/react'), import('@xyflow/react/dist/style.css')])
+      .then(([mod]) => {
+        if (!cancelled) setFlow(mod);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isActive, flow, retryToken]);
 
   return (
     <div className="flex h-full w-full flex-col">
@@ -124,6 +137,20 @@ export function ArchitecturePage({ pageIndex }: { pageIndex: number }) {
       <div className="flex-1" style={{ minHeight: 320 }}>
         {flow ? (
           <FlowDiagram flow={flow} />
+        ) : loadFailed ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+            <p className="text-xs italic" style={{ color: 'var(--color-ink-faded)' }}>
+              The diagram couldn&apos;t load.
+            </p>
+            <button
+              type="button"
+              className="text-xs underline"
+              style={{ color: 'var(--color-gold)' }}
+              onClick={() => setRetryToken((t) => t + 1)}
+            >
+              Try again
+            </button>
+          </div>
         ) : (
           <p className="text-center text-xs italic" style={{ color: 'var(--color-ink-faded)' }}>
             Unfurling the diagram…

@@ -6,13 +6,15 @@ export function ProjectPage({ project }: { project: Project }) {
       <h2 className="text-xl" style={{ fontFamily: 'var(--font-display)' }}>
         {project.title}
       </h2>
-      <p className="mb-4 italic" style={{ color: 'var(--color-ink-faded)' }}>
+      <p className="mb-6 italic" style={{ color: 'var(--color-ink-faded)' }}>
         {project.subtitle}
       </p>
-      <ul className="flex flex-col gap-2 text-sm leading-relaxed">
+      <ul className="flex flex-col gap-4 text-sm" style={{ lineHeight: 1.7 }}>
         {project.bullets.map((bullet, i) => (
-          <li key={i} className="flex gap-2">
-            <span style={{ color: 'var(--color-gold)' }}>&#10070;</span>
+          <li key={i} className="flex gap-3">
+            <span className="mt-0.5 shrink-0" style={{ color: 'var(--color-gold)' }}>
+              &#10070;
+            </span>
             <span>{bullet}</span>
           </li>
         ))}
