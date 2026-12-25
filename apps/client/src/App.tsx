@@ -28,9 +28,10 @@ function App() {
   const state = useBookData();
   const bookRef = useRef<any>(null);
   const [activePage, setActivePage] = useState(0);
-  const [isJumping, setIsJumping] = useState(false);
+  const [turnBackOverlay, setTurnBackOverlay] = useState<number | null>(null);
   const pendingFlipResolve = useRef<(() => void) | null>(null);
   const flipToken = useRef(0);
+  const turnBackSeq = useRef(0);
 
   const handleFlip = (index: number) => {
     setActivePage(index);
@@ -78,22 +79,28 @@ function App() {
   };
 
   // react-pageflip's flipPrev() — the animated single-page-back flip flipTo()
-  // relies on — silently no-ops when called programmatically (a library
-  // quirk, not specific to any one page). turnToPage() jumps reliably in
-  // either direction but has no animation at all, so this fades the book out
-  // and back in around the jump: not a real page-turn, but it softens what
-  // would otherwise be a hard, disorienting cut straight to the Contents page.
+  // relies on — turns out to silently no-op whenever the target is behind the
+  // current page (a library quirk from forcing single-page mode, not
+  // specific to any one page), so there's no way to get a *real* animated
+  // backward flip out of the library. Instead, play our own single-page-turn
+  // illusion: an overlay shaped like the current page rotates away in 3D
+  // (like a page lifting off the spine), and turnToPage()'s instant, silent
+  // jump happens underneath it at the moment it's edge-on and invisible — so
+  // the swap itself is never seen, only the "turn".
   const jumpToContents = () => {
     if (!pages) return;
     const pageFlip = bookRef.current?.pageFlip();
     if (!pageFlip) return;
     flipToken.current++; // cancel any in-progress animated walk
-    setIsJumping(true);
+    const mySeq = ++turnBackSeq.current;
+    setTurnBackOverlay(mySeq);
     setTimeout(() => {
       pageFlip.turnToPage(pages.tocIndex);
       setActivePage(pages.tocIndex);
-      setTimeout(() => setIsJumping(false), 20);
-    }, 200);
+    }, 320);
+    setTimeout(() => {
+      if (turnBackSeq.current === mySeq) setTurnBackOverlay(null);
+    }, 560);
   };
 
   const pages = useMemo(() => {
@@ -251,7 +258,7 @@ function App() {
           ref={bookRef}
           onFlip={handleFlip}
           onJumpToContents={pages ? jumpToContents : undefined}
-          isJumping={isJumping}
+          turnBackOverlay={turnBackOverlay}
         >
           {pages?.pages}
         </Book>

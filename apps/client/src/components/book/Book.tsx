@@ -6,7 +6,11 @@ interface BookProps {
   children: ReactNode;
   onFlip?: (pageIndex: number) => void;
   onJumpToContents?: () => void;
-  isJumping?: boolean;
+  // A number that changes identity each time the ribbon is clicked (not a
+  // boolean) so the overlay's key changes too, forcing React to remount it
+  // and restart its CSS turn animation from scratch on every click, even two
+  // in a row — null means no turn is in progress.
+  turnBackOverlay?: number | null;
 }
 
 // react-pageflip's "stretch" mode still needs hard min/max caps, which were
@@ -34,7 +38,7 @@ function useResponsiveBookCaps() {
   return caps;
 }
 
-export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToContents, isJumping }, ref) => {
+export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToContents, turnBackOverlay }, ref) => {
   const { maxWidth, maxHeight } = useResponsiveBookCaps();
 
   return (
@@ -44,7 +48,7 @@ export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToCont
           parent collapses to minWidth), then derives its own height from that width via
           a fixed-aspect-ratio padding-bottom trick — so we must NOT also set a height
           here, or it just adds empty space below the correctly-sized book. */}
-      <div className={`book-tilt${isJumping ? ' book-tilt--jumping' : ''}`} style={{ width: maxWidth }}>
+      <div className="book-tilt" style={{ width: maxWidth }}>
         <HTMLFlipBook
           ref={ref}
           className="book-shadow"
@@ -93,6 +97,11 @@ export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToCont
             Contents
           </button>
         )}
+        {/* The single-page-turn illusion for jumping back to Contents — see
+            the comment on jumpToContents() in App.tsx for why this exists
+            instead of a real flipPrev()-driven animation. Keyed so clicking
+            the ribbon again mid-animation restarts it cleanly. */}
+        {turnBackOverlay != null && <div key={turnBackOverlay} className="page-turn-back-overlay paper-texture" />}
       </div>
     </div>
   );
