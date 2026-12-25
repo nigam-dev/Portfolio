@@ -62,6 +62,7 @@ body {
 .book-tilt {
   position: relative;
   display: inline-block;
+  cursor: pointer;
   transform: rotateX(4deg) rotateY(-8deg);
   transform-style: preserve-3d;
   transition: transform 0.4s ease;
@@ -108,6 +109,50 @@ body {
 
 .book-tilt:hover {
   transform: rotateX(2deg) rotateY(-3deg);
+}
+
+/* A first-time visitor has no reason to know the closed cover is
+   interactive — a slowly pulsing hint label plus a gently lifting corner
+   fold (mimicking the start of an actual page-turn) signal "open me" at a
+   glance, without a loud or distracting animation. */
+.cover-open-hint {
+  animation: cover-hint-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes cover-hint-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.cover-corner-hint {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  background: linear-gradient(135deg, transparent 50%, var(--color-parchment) 50%);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  box-shadow: -2px -2px 6px rgba(0, 0, 0, 0.35);
+  animation: cover-corner-lift 2.4s ease-in-out infinite;
+  transform-origin: bottom right;
+}
+
+@keyframes cover-corner-lift {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
 }
 
 /* The spine: a permanent binding strip on the book's left edge, visible no
@@ -174,6 +219,41 @@ body {
 .book-ribbon:hover {
   transform: translateY(3px);
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+/* A visible, always-reliable fallback for page navigation — corner
+   click/drag is a bonus gesture, not the only way in. */
+.book-nav-buttons {
+  position: absolute;
+  left: 50%;
+  bottom: -52px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 18px;
+  z-index: 15;
+}
+
+.book-nav-button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(184, 145, 47, 0.5);
+  background: var(--color-leather-dark);
+  color: var(--color-gold-bright);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.book-nav-button:hover {
+  transform: translateY(-2px);
+  background-color: var(--color-leather);
+}
+
+.book-nav-button:active {
+  transform: translateY(0);
 }
 
 /* The room the book sits in — deliberately darker and cooler than the book's

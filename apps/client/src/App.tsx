@@ -131,6 +131,32 @@ function App() {
     }
   };
 
+  // react-pageflip's own drag/swipe gesture occasionally leaves a flip
+  // mid-animation if the pointer is released somewhere it doesn't expect
+  // (dragged off the book, a fast flick, etc.) — the page then stays
+  // visually half-turned indefinitely. As a safety net, if the library's
+  // state is still "flipping" well after any pointer-up/cancel anywhere on
+  // the page, snap it back to a clean, fully-rendered view of whatever page
+  // it's actually on, instead of leaving it looking permanently torn.
+  useEffect(() => {
+    const checkStuck = () => {
+      const pageFlip = bookRef.current?.pageFlip();
+      if (!pageFlip || pageFlip.getState() === 'read') return;
+      setTimeout(() => {
+        if (pageFlip.getState() !== 'read') {
+          pageFlip.turnToPage(pageFlip.getCurrentPageIndex());
+          setActivePage(pageFlip.getCurrentPageIndex());
+        }
+      }, 1500);
+    };
+    window.addEventListener('pointerup', checkStuck);
+    window.addEventListener('pointercancel', checkStuck);
+    return () => {
+      window.removeEventListener('pointerup', checkStuck);
+      window.removeEventListener('pointercancel', checkStuck);
+    };
+  }, []);
+
   const pages = useMemo(() => {
     if (state.status !== 'ready') return null;
     const { profile, skills, experience, projects, education } = state.data;
@@ -256,6 +282,38 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
+  // A reader's raw click/drag on the book's corners is a nice-to-have, not
+  // the only way in: these buttons and arrow keys always move exactly one
+  // page via the same reliable path flipTo() uses elsewhere (flipNext()
+  // forward, the fake-turn overlay backward), rather than depending on
+  // react-pageflip's own gesture/direction detection at all.
+  const goNext = () => {
+    const pageFlip = bookRef.current?.pageFlip();
+    if (!pageFlip || !pages) return;
+    const current = pageFlip.getCurrentPageIndex();
+    if (current < pages.pages.length - 1) flipTo(current + 1);
+  };
+  const goPrev = () => {
+    const pageFlip = bookRef.current?.pageFlip();
+    if (!pageFlip) return;
+    const current = pageFlip.getCurrentPageIndex();
+    if (current > 0) flipTo(current - 1);
+  };
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      if (e.key === 'ArrowRight') goNext();
+      else if (e.key === 'ArrowLeft') goPrev();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages]);
+
   useEffect(() => {
     if (!pages) return;
     const chapter = pages.chapterByIndex[activePage];
@@ -286,6 +344,8 @@ function App() {
           ref={bookRef}
           onFlip={handleFlip}
           onJumpToContents={pages ? () => flipTo(pages.tocIndex) : undefined}
+          onPrev={goPrev}
+          onNext={goNext}
           turnBackOverlay={turnBackOverlay}
         >
           {pages?.pages}

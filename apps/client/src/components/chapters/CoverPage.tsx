@@ -24,6 +24,10 @@ export function CoverPage({ name, title }: CoverPageProps) {
       <p className="text-xs uppercase tracking-[0.3em]" style={{ color: 'var(--color-parchment-dark)' }}>
         An Engineer&apos;s Book
       </p>
+      <p className="cover-open-hint mt-10 text-xs uppercase tracking-[0.2em]" style={{ color: 'var(--color-gold)' }}>
+        Click the corner to open
+      </p>
+      <div className="cover-corner-hint" aria-hidden />
     </div>
   );
 }

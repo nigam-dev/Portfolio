@@ -6,6 +6,8 @@ interface BookProps {
   children: ReactNode;
   onFlip?: (pageIndex: number) => void;
   onJumpToContents?: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
   // A number that changes identity each time the ribbon is clicked (not a
   // boolean) so the overlay's key changes too, forcing React to remount it
   // and restart its CSS turn animation from scratch on every click, even two
@@ -38,7 +40,8 @@ function useResponsiveBookCaps() {
   return caps;
 }
 
-export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToContents, turnBackOverlay }, ref) => {
+export const Book = forwardRef<any, BookProps>(
+  ({ children, onFlip, onJumpToContents, onPrev, onNext, turnBackOverlay }, ref) => {
   const { maxWidth, maxHeight } = useResponsiveBookCaps();
 
   return (
@@ -78,7 +81,7 @@ export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToCont
           useMouseEvents={true}
           swipeDistance={30}
           showPageCorners={true}
-          disableFlipByClick={true}
+          disableFlipByClick={false}
           onFlip={(e: any) => onFlip?.(e.data)}
         >
           {children}
@@ -103,7 +106,19 @@ export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToCont
             the ribbon again mid-animation restarts it cleanly. */}
         {turnBackOverlay != null && <div key={turnBackOverlay} className="page-turn-back-overlay paper-texture" />}
       </div>
+      {/* Corner click/drag is a nice detail, not the only way to navigate —
+          these always work the same reliable way regardless of gesture
+          quirks (see onPrev/onNext in App.tsx). */}
+      <div className="book-nav-buttons">
+        <button type="button" className="book-nav-button" onClick={onPrev} aria-label="Previous page">
+          ‹
+        </button>
+        <button type="button" className="book-nav-button" onClick={onNext} aria-label="Next page">
+          ›
+        </button>
+      </div>
     </div>
   );
-});
+  },
+);
 Book.displayName = 'Book';
