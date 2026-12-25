@@ -37,16 +37,28 @@ function App() {
     pendingFlipResolve.current = null;
   };
 
-  // Walks the book one spread at a time toward `index`, like a reader
-  // actually turning pages, instead of jumping straight there. A click while
-  // a walk is already in progress retargets it (the stale walk's loop sees
-  // its token is no longer current and stops after its in-flight flip).
+  // Walks the book one page at a time toward `index`, like a reader actually
+  // turning pages, instead of jumping straight there. A click while a walk
+  // is already in progress retargets it (the stale walk's loop sees its
+  // token is no longer current and stops after its in-flight flip).
   const flipTo = async (index: number) => {
     const pageFlip = bookRef.current?.pageFlip();
     if (!pageFlip) return;
     const myToken = ++flipToken.current;
 
+    // react-pageflip's getState() returns to "read" only once an in-progress
+    // flip has fully finished animating. Waiting for that — rather than a
+    // fixed timeout — is what actually prevents issuing the next flip while
+    // the current one is still turning: doing that interrupts the animation
+    // and makes the page snap away instead of visibly turning.
+    const waitUntilIdle = async () => {
+      for (let i = 0; i < 100 && pageFlip.getState() !== 'read'; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+    };
+
     for (let guard = 0; guard < 200 && flipToken.current === myToken; guard++) {
+      await waitUntilIdle();
       const current = pageFlip.getCurrentPageIndex();
       if (current === index) break;
 
@@ -58,8 +70,9 @@ function App() {
       } else {
         pageFlip.flipPrev();
       }
-      // Safety net: if a `flip` event is ever missed (shouldn't happen), don't hang forever.
-      await Promise.race([flipped, new Promise((resolve) => setTimeout(resolve, 1200))]);
+      // Last-resort circuit breaker only — waitUntilIdle() above is what
+      // normally paces the walk, so this should essentially never fire.
+      await Promise.race([flipped, new Promise((resolve) => setTimeout(resolve, 4000))]);
     }
   };
 
