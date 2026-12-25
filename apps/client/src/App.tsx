@@ -28,10 +28,8 @@ function App() {
   const state = useBookData();
   const bookRef = useRef<any>(null);
   const [activePage, setActivePage] = useState(0);
-  const [turnBackOverlay, setTurnBackOverlay] = useState<number | null>(null);
   const pendingFlipResolve = useRef<(() => void) | null>(null);
   const flipToken = useRef(0);
-  const turnBackSeq = useRef(0);
 
   const handleFlip = (index: number) => {
     setActivePage(index);
@@ -39,35 +37,74 @@ function App() {
     pendingFlipResolve.current = null;
   };
 
-  // react-pageflip's flipPrev() silently no-ops whenever the target is
-  // behind the current page (a library quirk from forcing single-page mode,
-  // not specific to any one page), so there's no way to get a *real*
-  // animated backward flip out of the library. Instead, play our own
-  // single-page-turn illusion: an overlay shaped like the current page
-  // rotates away in 3D (like a page lifting off the spine), and
-  // turnToPage()'s instant, silent jump happens underneath it at the moment
-  // it's edge-on and invisible — so the swap itself is never seen, only the
-  // "turn".
-  const turnBackOnce = (index: number) =>
-    new Promise<void>((resolve) => {
-      const mySeq = ++turnBackSeq.current;
-      setTurnBackOverlay(mySeq);
-      setTimeout(() => {
-        bookRef.current?.pageFlip()?.turnToPage(index);
-        setActivePage(index);
-      }, 320);
-      setTimeout(() => {
-        if (turnBackSeq.current === mySeq) setTurnBackOverlay(null);
-        resolve();
-      }, 560);
-    });
+  // react-pageflip's own public flipPrev()/flip(lowerIndex) silently no-op
+  // for any backward target: both compute a fixed point assuming a real
+  // two-page spread, which in our forced single-page layout lands on a
+  // "previous page" that was never actually rendered (see the comment on
+  // flipTo below for the full story). But a *real* user's click on the left
+  // side of a page does genuinely flip backward — because it uses the
+  // page's actual on-screen position, not a hardcoded point, and grabs the
+  // page that's actually there. So instead of calling the broken API,
+  // dispatch the exact native mousedown/mouseup sequence react-pageflip's
+  // own gesture handling listens for (on its internal ".stf__block"
+  // element), at a point inside its left corner — this runs through the
+  // library's real, working gesture code and plays a real animated flip.
+  const dispatchCornerFlip = () => {
+    const el = document.querySelector('.stf__block') as HTMLElement | null;
+    if (!el) return false;
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width * 0.04;
+    const y = rect.top + rect.height * 0.92;
+    const opts = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0 };
+    el.dispatchEvent(new MouseEvent('mousedown', opts));
+    el.dispatchEvent(new MouseEvent('mouseup', opts));
+    return true;
+  };
+
+  // Walks backward one real flip at a time via dispatchCornerFlip(), firing
+  // the next one well before the previous animation has finished (tested
+  // safe down to ~60ms between dispatches, with no visual corruption — the
+  // library's own gesture-restart handling here tolerates rapid
+  // re-triggering far better than calling flipNext()/flipPrev() repeatedly
+  // does). The reader sees every intervening page turn, just too fast to
+  // read — the same as riffling a real book, where you're not meant to read
+  // each page, just see it move. A final turnToPage() guarantees an exact
+  // landing regardless of any timing lag during the riffle.
+  const RIFFLE_INTERVAL_MS = 100;
+
+  // Reads the current token rather than minting its own — this is only ever
+  // called from flipTo, right after flipTo itself already incremented it.
+  const riffleBack = async (index: number) => {
+    const pageFlip = bookRef.current?.pageFlip();
+    if (!pageFlip) return;
+    const myToken = flipToken.current;
+
+    for (let guard = 0; guard < 200 && flipToken.current === myToken; guard++) {
+      if (pageFlip.getCurrentPageIndex() <= index) break;
+      if (!dispatchCornerFlip()) break;
+      await new Promise((resolve) => setTimeout(resolve, RIFFLE_INTERVAL_MS));
+    }
+
+    // The last dispatched flip may still be animating/settling here — correcting
+    // the final position before it's actually done gets silently overridden a
+    // moment later when that animation finishes. Wait for it to genuinely settle
+    // first.
+    for (let i = 0; i < 100 && pageFlip.getState() !== 'read'; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
+
+    if (flipToken.current === myToken) {
+      pageFlip.turnToPage(index);
+      setActivePage(index);
+    }
+  };
 
   // Moves the book toward `index`. A click while a move is already in
   // progress retargets it (the stale move sees its token is no longer
   // current and stops after its in-flight step).
   //
-  // - Backward: no real animated flip is possible (see turnBackOnce above),
-  //   so a single fake turn jumps straight there regardless of distance.
+  // - Backward: riffle there via riffleBack above — fast, and still every
+  //   page genuinely, visibly turning.
   // - Forward, 3 pages or fewer: flip one real page at a time — few enough
   //   flips that watching each one is still pleasant, not tedious.
   // - Forward, more than 3 pages: react-pageflip's `.flip(page)` plays a
@@ -84,7 +121,7 @@ function App() {
     if (start === index) return;
 
     if (index < start) {
-      await turnBackOnce(index);
+      await riffleBack(index);
       return;
     }
 
@@ -380,7 +417,6 @@ function App() {
           onJumpToContents={pages ? () => flipTo(pages.tocIndex) : undefined}
           onPrev={goPrev}
           onNext={goNext}
-          turnBackOverlay={turnBackOverlay}
         >
           {pages?.pages}
         </Book>
