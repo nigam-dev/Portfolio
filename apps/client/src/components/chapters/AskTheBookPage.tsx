@@ -29,16 +29,34 @@ export function AskTheBookPage({ bookData, pageIndex }: { bookData: BookData; pa
   // react-pageflip attaches its own pointerdown listener in the capture phase to
   // detect drag gestures, which swallows the click before the browser gets to
   // natively focus our <input> (StPageFlip only forwards clicks to <a>/<button>
-  // tags). Focusing it ourselves, from a window-level capture listener that runs
-  // before StPageFlip's, works around that.
+  // tags, not <input>). With click-to-flip enabled (disableFlipByClick={false}
+  // in Book.tsx, needed for reliable corner-click navigation elsewhere), a
+  // plain click on this input was being turned into a page flip instead of
+  // focusing it. Stopping propagation on every stage of that click sequence —
+  // from a window-level capture listener that runs before StPageFlip's own —
+  // keeps the click from ever reaching the flip library at all when it lands
+  // on our input, while the input still focuses and types normally.
   useEffect(() => {
-    const handler = (e: PointerEvent) => {
-      if (e.target === inputRef.current) {
+    const isOurInput = (e: Event) => e.target === inputRef.current;
+    const onPointerDown = (e: PointerEvent) => {
+      if (isOurInput(e)) {
         inputRef.current?.focus();
+        e.stopPropagation();
       }
     };
-    window.addEventListener('pointerdown', handler, true);
-    return () => window.removeEventListener('pointerdown', handler, true);
+    const stopIfOurs = (e: Event) => {
+      if (isOurInput(e)) e.stopPropagation();
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('mousedown', stopIfOurs, true);
+    window.addEventListener('mouseup', stopIfOurs, true);
+    window.addEventListener('click', stopIfOurs, true);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('mousedown', stopIfOurs, true);
+      window.removeEventListener('mouseup', stopIfOurs, true);
+      window.removeEventListener('click', stopIfOurs, true);
+    };
   }, []);
 
   useEffect(() => {
