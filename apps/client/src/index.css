@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-serif-body: 'Cormorant Garamond', 'Georgia', serif;
+  --font-display: 'Playfair Display', 'Georgia', serif;
+
+  --color-leather: #3b2317;
+  --color-leather-dark: #2a1810;
+  --color-leather-light: #5a3825;
+  --color-parchment: #f3e7d1;
+  --color-parchment-dark: #e8d9bd;
+  --color-ink: #2b2017;
+  --color-ink-faded: #5a4c3c;
+  --color-gold: #b8912f;
+  --color-gold-bright: #d4af37;
+}
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--color-leather-dark);
+}
+
+body {
+  font-family: var(--font-serif-body);
+  color: var(--color-ink);
+}
+
+/* Aged paper texture used on every page surface */
+.paper-texture {
+  background-color: var(--color-parchment);
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(184, 145, 47, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 70%, rgba(90, 56, 37, 0.07) 0%, transparent 55%),
+    repeating-linear-gradient(0deg, rgba(90, 76, 60, 0.03) 0px, rgba(90, 76, 60, 0.03) 1px, transparent 1px, transparent 3px);
+}
+
+.leather-texture {
+  background-color: var(--color-leather);
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 80%, rgba(0, 0, 0, 0.25) 0%, transparent 55%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.04) 0px, rgba(0, 0, 0, 0.04) 2px, transparent 2px, transparent 6px);
+}
+
+.drop-cap::first-letter {
+  float: left;
+  font-family: var(--font-display);
+  font-size: 3.4em;
+  line-height: 0.8;
+  padding: 0.05em 0.08em 0 0;
+  color: var(--color-gold);
+}
+
+.gold-foil {
+  background: linear-gradient(180deg, var(--color-gold-bright) 0%, var(--color-gold) 60%, #8a6a1f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+::selection {
+  background: rgba(184, 145, 47, 0.35);
+}
