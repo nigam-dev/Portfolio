@@ -5,6 +5,7 @@ import HTMLFlipBook from 'react-pageflip';
 interface BookProps {
   children: ReactNode;
   onFlip?: (pageIndex: number) => void;
+  onJumpToContents?: () => void;
 }
 
 // react-pageflip's "stretch" mode still needs hard min/max caps, which were
@@ -32,7 +33,7 @@ function useResponsiveBookCaps() {
   return caps;
 }
 
-export const Book = forwardRef<any, BookProps>(({ children, onFlip }, ref) => {
+export const Book = forwardRef<any, BookProps>(({ children, onFlip, onJumpToContents }, ref) => {
   const { maxWidth, maxHeight } = useResponsiveBookCaps();
 
   return (
@@ -43,6 +44,16 @@ export const Book = forwardRef<any, BookProps>(({ children, onFlip }, ref) => {
           a fixed-aspect-ratio padding-bottom trick — so we must NOT also set a height
           here, or it just adds empty space below the correctly-sized book. */}
       <div className="book-tilt" style={{ width: maxWidth }}>
+        {onJumpToContents && (
+          <button
+            type="button"
+            className="book-ribbon"
+            onClick={onJumpToContents}
+            aria-label="Jump to the table of contents"
+          >
+            Contents
+          </button>
+        )}
         <HTMLFlipBook
           ref={ref}
           className="book-shadow"

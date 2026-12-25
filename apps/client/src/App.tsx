@@ -193,7 +193,11 @@ function App() {
       ),
     };
 
-    return { pages: nodes.map((n) => n.element), chapterByIndex: nodes.map((n) => keyToChapter(n.key)) };
+    return {
+      pages: nodes.map((n) => n.element),
+      chapterByIndex: nodes.map((n) => keyToChapter(n.key)),
+      tocIndex,
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
@@ -223,7 +227,11 @@ function App() {
   return (
     <div className="flex h-screen w-screen items-center justify-center room-backdrop p-4">
       <ActivePageProvider value={activePage}>
-        <Book ref={bookRef} onFlip={handleFlip}>
+        <Book
+          ref={bookRef}
+          onFlip={handleFlip}
+          onJumpToContents={pages ? () => flipTo(pages.tocIndex) : undefined}
+        >
           {pages?.pages}
         </Book>
       </ActivePageProvider>

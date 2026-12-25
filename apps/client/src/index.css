@@ -114,6 +114,37 @@ body {
   mix-blend-mode: overlay;
 }
 
+/* The ribbon bookmark: always hanging out of the top of the book, on every
+   page, so a reader lost deep inside can get back to the Table of Contents
+   with one click instead of flipping back page by page. */
+.book-ribbon {
+  position: absolute;
+  top: -2px;
+  right: 15%;
+  width: 68px;
+  padding: 10px 6px 16px;
+  border: none;
+  cursor: pointer;
+  z-index: 20;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+  color: var(--color-parchment);
+  background: linear-gradient(180deg, var(--color-gold-bright), var(--color-gold) 70%, #8a6a1f);
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.book-ribbon:hover {
+  transform: translateY(3px);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
 /* The room the book sits in — deliberately darker and cooler than the book's
    own leather cover, with a soft warm glow behind it, so the book reads as a
    distinct object rather than blending into its backdrop. */
