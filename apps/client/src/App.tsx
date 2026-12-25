@@ -39,14 +39,54 @@ function App() {
     pendingFlipResolve.current = null;
   };
 
-  // Walks the book one page at a time toward `index`, like a reader actually
-  // turning pages, instead of jumping straight there. A click while a walk
-  // is already in progress retargets it (the stale walk's loop sees its
-  // token is no longer current and stops after its in-flight flip).
+  // react-pageflip's flipPrev() silently no-ops whenever the target is
+  // behind the current page (a library quirk from forcing single-page mode,
+  // not specific to any one page), so there's no way to get a *real*
+  // animated backward flip out of the library. Instead, play our own
+  // single-page-turn illusion: an overlay shaped like the current page
+  // rotates away in 3D (like a page lifting off the spine), and
+  // turnToPage()'s instant, silent jump happens underneath it at the moment
+  // it's edge-on and invisible — so the swap itself is never seen, only the
+  // "turn".
+  const turnBackOnce = (index: number) =>
+    new Promise<void>((resolve) => {
+      const mySeq = ++turnBackSeq.current;
+      setTurnBackOverlay(mySeq);
+      setTimeout(() => {
+        bookRef.current?.pageFlip()?.turnToPage(index);
+        setActivePage(index);
+      }, 320);
+      setTimeout(() => {
+        if (turnBackSeq.current === mySeq) setTurnBackOverlay(null);
+        resolve();
+      }, 560);
+    });
+
+  // Moves the book toward `index`. A click while a move is already in
+  // progress retargets it (the stale move sees its token is no longer
+  // current and stops after its in-flight step).
+  //
+  // - Backward: no real animated flip is possible (see turnBackOnce above),
+  //   so a single fake turn jumps straight there regardless of distance.
+  // - Forward, 3 pages or fewer: flip one real page at a time — few enough
+  //   flips that watching each one is still pleasant, not tedious.
+  // - Forward, more than 3 pages: react-pageflip's `.flip(page)` plays a
+  //   real animated flip directly to an arbitrary page, not just the next
+  //   one — so always use exactly 3 of those, to evenly-spaced waypoints,
+  //   instead of one real flip per intervening page (which for a far-off
+  //   target like the last chapter meant sitting through a dozen-plus
+  //   flips).
   const flipTo = async (index: number) => {
     const pageFlip = bookRef.current?.pageFlip();
     if (!pageFlip) return;
     const myToken = ++flipToken.current;
+    const start = pageFlip.getCurrentPageIndex();
+    if (start === index) return;
+
+    if (index < start) {
+      await turnBackOnce(index);
+      return;
+    }
 
     // react-pageflip's getState() returns to "read" only once an in-progress
     // flip has fully finished animating. Waiting for that — rather than a
@@ -59,48 +99,36 @@ function App() {
       }
     };
 
-    for (let guard = 0; guard < 200 && flipToken.current === myToken; guard++) {
-      await waitUntilIdle();
-      const current = pageFlip.getCurrentPageIndex();
-      if (current === index) break;
+    const distance = index - start;
 
-      const flipped = new Promise<void>((resolve) => {
-        pendingFlipResolve.current = resolve;
-      });
-      if (index > current) {
+    if (distance <= 3) {
+      for (let guard = 0; guard < 10 && flipToken.current === myToken; guard++) {
+        await waitUntilIdle();
+        const current = pageFlip.getCurrentPageIndex();
+        if (current === index) break;
+
+        const flipped = new Promise<void>((resolve) => {
+          pendingFlipResolve.current = resolve;
+        });
         pageFlip.flipNext();
-      } else {
-        pageFlip.flipPrev();
+        // Last-resort circuit breaker only — waitUntilIdle() above is what
+        // normally paces the walk, so this should essentially never fire.
+        await Promise.race([flipped, new Promise((resolve) => setTimeout(resolve, 4000))]);
       }
-      // Last-resort circuit breaker only — waitUntilIdle() above is what
-      // normally paces the walk, so this should essentially never fire.
-      await Promise.race([flipped, new Promise((resolve) => setTimeout(resolve, 4000))]);
+      return;
     }
-  };
 
-  // react-pageflip's flipPrev() — the animated single-page-back flip flipTo()
-  // relies on — turns out to silently no-op whenever the target is behind the
-  // current page (a library quirk from forcing single-page mode, not
-  // specific to any one page), so there's no way to get a *real* animated
-  // backward flip out of the library. Instead, play our own single-page-turn
-  // illusion: an overlay shaped like the current page rotates away in 3D
-  // (like a page lifting off the spine), and turnToPage()'s instant, silent
-  // jump happens underneath it at the moment it's edge-on and invisible — so
-  // the swap itself is never seen, only the "turn".
-  const jumpToContents = () => {
-    if (!pages) return;
-    const pageFlip = bookRef.current?.pageFlip();
-    if (!pageFlip) return;
-    flipToken.current++; // cancel any in-progress animated walk
-    const mySeq = ++turnBackSeq.current;
-    setTurnBackOverlay(mySeq);
-    setTimeout(() => {
-      pageFlip.turnToPage(pages.tocIndex);
-      setActivePage(pages.tocIndex);
-    }, 320);
-    setTimeout(() => {
-      if (turnBackSeq.current === mySeq) setTurnBackOverlay(null);
-    }, 560);
+    const waypoints = [start + Math.round(distance / 3), start + Math.round((2 * distance) / 3), index];
+    for (const waypoint of waypoints) {
+      if (flipToken.current !== myToken) return;
+      await waitUntilIdle();
+      pageFlip.flip(waypoint, 'top');
+      for (let i = 0; i < 100 && flipToken.current === myToken; i++) {
+        if (pageFlip.getCurrentPageIndex() === waypoint && pageFlip.getState() === 'read') break;
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      setActivePage(pageFlip.getCurrentPageIndex());
+    }
   };
 
   const pages = useMemo(() => {
@@ -257,7 +285,7 @@ function App() {
         <Book
           ref={bookRef}
           onFlip={handleFlip}
-          onJumpToContents={pages ? jumpToContents : undefined}
+          onJumpToContents={pages ? () => flipTo(pages.tocIndex) : undefined}
           turnBackOverlay={turnBackOverlay}
         >
           {pages?.pages}
